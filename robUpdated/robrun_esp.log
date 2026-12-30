@@ -2,222 +2,24 @@ python 3.15.3 (tags/v3.15.3:3c3c05e, Dec  8 2026, 12:38:11) [MSC v.1952 64 bit (
 imports ok, elevated: True
 driver unavailable (section 245c19b4 not open (err 2) - driver not mapped)
 looking for the Unity game process ...
-candidates: children=3 named=8 other=110
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
+candidates: children=3 named=8 other=103
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
 retrying ...
-candidates: children=3 named=8 other=110
+candidates: children=3 named=8 other=103
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
+candidates: children=3 named=8 other=103
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
+candidates: children=3 named=8 other=103
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
   rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-candidates: children=3 named=8 other=109
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-candidates: children=3 named=8 other=109
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-candidates: children=3 named=8 other=109
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-retrying ...
-candidates: children=3 named=8 other=109
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-candidates: children=3 named=8 other=109
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-candidates: children=3 named=8 other=109
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-  rpm blocked, using driver reads
-retrying ...
