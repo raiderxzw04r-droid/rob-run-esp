@@ -25,7 +25,7 @@ if not exist KDU.exe goto nodl
 
 powershell -NoProfile -Command "Unblock-File -Path '.\KDU.exe','.\%SYS%'" >nul 2>&1
 
-for %%P in (0 1 16 48 53) do call :try %%P
+for %%P in (1 20 53 48 22 45 50 51 0 16) do call :try %%P
 goto failed
 
 :try
@@ -45,6 +45,7 @@ exit /b
 :failed
 echo.
 echo No provider worked. Run:  KDU.exe -list
+echo Send me the lines above and I will pick a different provider.
 goto done
 
 :nobuild

@@ -1,24 +1,24 @@
 # drvtest.py - proves whether driver reads reach ANOTHER process
-import ctypes, ctypes.wintypes as wt, struct, subprocess, time, traceback, sys
+import ctypes, ctypes.wintypes as wt, struct, subprocess, time, traceback
+
+k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+ntdll = ctypes.WinDLL("ntdll")
+k32.OpenProcess.restype = wt.HANDLE
+k32.OpenFileMappingW.restype = wt.HANDLE
 
 def main():
-    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-    ntdll = ctypes.WinDLL("ntdll")
-    k32.OpenProcess.restype = wt.HANDLE
-
     if not ctypes.windll.shell32.IsUserAnAdmin():
-        print("WARNING: not elevated. Some things may fail.\n")
+        print("WARNING: not elevated.\n")
 
-    k32.CreateFileW.restype = ctypes.c_void_p
-    probe = k32.CreateFileW("\\\\.\\RTCore64", 0xC0000000, 0, None, 3, 0, None)
+    probe = k32.OpenFileMappingW(0xF001F, False, "245c19b4")
     if probe in (0, -1, None):
-        print("Driver is NOT loaded.")
+        print("Driver is NOT mapped.")
         print("Run load_driver.bat first, then run this again.")
         return
 
     import robrun_drv
     d = robrun_drv.get()
-    print("driver open, bulk=%d" % d.bulk)
+    print("driver open, ping ok")
 
     p = subprocess.Popen(["notepad.exe"])
     time.sleep(1.5)
@@ -36,6 +36,7 @@ def main():
         print("RESULT: FAILED - could not get the PEB")
         p.kill(); return
 
+    d.set_pid(p.pid)
     base = struct.unpack("<Q", d.read(peb + 0x10, 8))[0]
     print("notepad image base = 0x%X" % base)
     got = d.read(base, 2)
@@ -49,8 +50,7 @@ if __name__ == "__main__":
     except Exception:
         print("\n--- error ---")
         traceback.print_exc()
-        print("\nIf this mentions RTCore64 or the device, the driver is not loaded.")
-        print("If it is a read failure, send me the lines above.")
+        print("\nIf it says the section is not open, the driver is not mapped.")
     finally:
         try:
             input("\nPress ENTER to close...")

@@ -136,6 +136,8 @@ class Proc:
             pass
 
 def open_proc(pid, name):
+if DRV is not None:
+        DRV.set_pid(pid)
     for rights in (0x0410, 0x1010, 0x1000):
         h = k32.OpenProcess(rights, False, pid)
         if h:

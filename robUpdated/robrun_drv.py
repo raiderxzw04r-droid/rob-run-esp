@@ -1,32 +1,40 @@
-# robrun_drv.py - read-only kernel memory access for the ROB RUN ESP via rrmem.sys
-import ctypes, ctypes.wintypes as wt, re, struct
+# robrun_drv.py - read-only access via the rrmem section transport (seed e35f4071)
+import ctypes, ctypes.wintypes as wt, struct
 
-DEV = "\\\\.\\rrmem"
+SECTION = "245c19b4"
+REQ_EVT = "c0cff55c"
+RSP_EVT = "414b0ef4"
+MAGIC   = 0x0b380e6c
+VERSION = 1
 
-IOCTL_PING   = 0x222000
-IOCTL_PEB    = 0x222004
-IOCTL_MODULE = 0x222008
-IOCTL_READ   = 0x22200C
+OP_READ, OP_MODULE, OP_PING = 0x1190, 0x1191, 0x1192
 
-PING_COOKIE = 0x00010001
-MAX_READ = 0x10000
-NAME_MAX = 56
+HDR, BUF = 0x40, 0x100000
+TOTAL    = HDR + BUF
+MAX_READ = 0x100000
 
-PREF = re.compile(r"(rob|unity|shipping|game)", re.I)
+FILE_MAP_ALL = 0xF001F
+EVENT_ALL    = 0x1F0003
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-k32.CreateFileW.restype = wt.HANDLE
-k32.CreateFileW.argtypes = [wt.LPCWSTR, wt.DWORD, wt.DWORD, ctypes.c_void_p,
-                            wt.DWORD, wt.DWORD, wt.HANDLE]
-k32.DeviceIoControl.restype = wt.BOOL
-k32.DeviceIoControl.argtypes = [wt.HANDLE, wt.DWORD, ctypes.c_void_p, wt.DWORD,
-                                ctypes.c_void_p, wt.DWORD, ctypes.POINTER(wt.DWORD),
-                                ctypes.c_void_p]
+ntdll = ctypes.WinDLL("ntdll")
+k32.OpenFileMappingW.restype = wt.HANDLE
+k32.OpenFileMappingW.argtypes = [wt.DWORD, wt.BOOL, wt.LPCWSTR]
+k32.MapViewOfFile.restype = ctypes.c_void_p
+k32.MapViewOfFile.argtypes = [wt.HANDLE, wt.DWORD, wt.DWORD, wt.DWORD, ctypes.c_size_t]
+k32.OpenEventW.restype = wt.HANDLE
+k32.OpenEventW.argtypes = [wt.DWORD, wt.BOOL, wt.LPCWSTR]
+k32.SetEvent.argtypes = [wt.HANDLE]
+k32.WaitForSingleObject.argtypes = [wt.HANDLE, wt.DWORD]
 k32.CloseHandle.argtypes = [wt.HANDLE]
+k32.OpenProcess.restype = wt.HANDLE
+k32.OpenProcess.argtypes = [wt.DWORD, wt.BOOL, wt.DWORD]
 k32.CreateToolhelp32Snapshot.restype = wt.HANDLE
 k32.CreateToolhelp32Snapshot.argtypes = [wt.DWORD, wt.DWORD]
 k32.Process32FirstW.argtypes = [wt.HANDLE, ctypes.c_void_p]
 k32.Process32NextW.argtypes = [wt.HANDLE, ctypes.c_void_p]
+ntdll.NtQueryInformationProcess.argtypes = [wt.HANDLE, wt.DWORD, ctypes.c_void_p,
+                                            wt.DWORD, ctypes.POINTER(wt.DWORD)]
 
 INVALID = wt.HANDLE(-1).value
 
@@ -41,6 +49,11 @@ class PE(ctypes.Structure):
                 ("cntThreads", wt.DWORD), ("th32ParentProcessID", wt.DWORD),
                 ("pcPriClassBase", ctypes.c_long), ("dwFlags", wt.DWORD),
                 ("szExeFile", ctypes.c_wchar * 260)]
+
+
+class PBI(ctypes.Structure):
+    _fields_ = [("a", ctypes.c_void_p), ("peb", ctypes.c_void_p), ("b", ctypes.c_size_t),
+                ("c", ctypes.c_long), ("d", ctypes.c_size_t), ("e", ctypes.c_size_t)]
 
 
 def enum_pids():
@@ -59,84 +72,83 @@ def enum_pids():
     return out
 
 
+def _peb(pid):
+    h = k32.OpenProcess(0x1010, False, pid)
+    if not h:
+        return 0
+    pbi = PBI()
+    ret = wt.DWORD(0)
+    ntdll.NtQueryInformationProcess(h, 0, ctypes.byref(pbi), ctypes.sizeof(pbi), ctypes.byref(ret))
+    k32.CloseHandle(h)
+    return pbi.peb or 0
+
+
 class RRMem:
-    ioctl = IOCTL_PING
     bulk = 0x1000
 
     def __init__(self):
-        self.h = k32.CreateFileW(DEV, 0xC0000000, 0, None, 3, 0, None)
+        self.h = k32.OpenFileMappingW(FILE_MAP_ALL, False, SECTION)
         if not self.h or self.h == INVALID:
-            raise RTCoreError("cannot open %s (err %d) - run load_driver.bat"
-                              % (DEV, ctypes.get_last_error()))
-        self.pid = 0
-        if not self.ping():
+            raise RTCoreError("section %s not open (err %d) - driver not mapped"
+                              % (SECTION, ctypes.get_last_error()))
+        self.view = k32.MapViewOfFile(self.h, FILE_MAP_ALL, 0, 0, TOTAL)
+        if not self.view:
             k32.CloseHandle(self.h)
-            raise RTCoreError("driver did not answer the ping")
+            raise RTCoreError("MapViewOfFile failed (err %d)" % ctypes.get_last_error())
+        self.buf = (ctypes.c_char * TOTAL).from_address(self.view)
+        self.req = k32.OpenEventW(EVENT_ALL, False, REQ_EVT)
+        self.rsp = k32.OpenEventW(EVENT_ALL, False, RSP_EVT)
+        if not self.req or not self.rsp:
+            raise RTCoreError("events not open (err %d)" % ctypes.get_last_error())
+        self.pid = 0
+        self.seq = struct.unpack_from("<i", self.buf, 0x04)[0]
+        if struct.unpack_from("<I", self.buf, 0x00)[0] != MAGIC:
+            raise RTCoreError("bad magic - driver and client seeds differ")
+        if struct.unpack_from("<I", self.buf, 0x34)[0] != VERSION:
+            raise RTCoreError("protocol version mismatch")
+        if self._call(OP_PING, 0, 0) != 0:
+            raise RTCoreError("ping failed")
+        if struct.unpack_from("<I", self.buf, HDR)[0] != 0x00010001:
+            raise RTCoreError("ping cookie wrong")
 
-    def _call(self, code, ib, insz, ob, outsz):
-        got = wt.DWORD(0)
-        ok = k32.DeviceIoControl(self.h, code, ib, insz, ob, outsz,
-                                 ctypes.byref(got), None)
-        return (got.value, ob.raw) if ok else (0, None)
+    def set_pid(self, pid):
+        self.pid = int(pid or 0)
 
-    def ping(self):
-        ob = ctypes.create_string_buffer(4)
-        n, raw = self._call(IOCTL_PING, None, 0, ob, 4)
-        return n == 4 and struct.unpack("<I", raw[:4])[0] == PING_COOKIE
-
-    def _find_pid(self):
-        named = [pid for pid, name in enum_pids()
-                 if pid not in (0, 4) and PREF.search(name or "")]
-        for pid in named:
-            if self.peb(pid):
-                self.pid = pid
-                return pid
-        raise RTCoreError("ROB RUN is not running")
-
-    def _pid(self):
-        return self.pid or self._find_pid()
-
-    def peb(self, pid):
-        ib = ctypes.create_string_buffer(4)
-        struct.pack_into("<I", ib, 0, pid)
-        ob = ctypes.create_string_buffer(8)
-        n, raw = self._call(IOCTL_PEB, ib, 4, ob, 8)
-        return struct.unpack("<Q", raw[:8])[0] if n == 8 else 0
-
-    def module(self, pid, name):
-        if not name or len(name) > NAME_MAX:
-            return 0, 0
-        nb = name.encode("utf-16-le")
-        ib = ctypes.create_string_buffer(16 + len(nb))
-        struct.pack_into("<IIQ", ib, 0, pid, len(nb), 0)
-        ctypes.memmove(ctypes.addressof(ib) + 16, nb, len(nb))
-        ob = ctypes.create_string_buffer(16)
-        n, raw = self._call(IOCTL_MODULE, ib, 16 + len(nb), ob, 16)
-        if n != 16:
-            return 0, 0
-        base, size = struct.unpack("<QQ", raw[:16])
-        return (base, size) if base else (0, 0)
+    def _call(self, op, addr, inlen, timeout=8000):
+        self.seq += 1
+        struct.pack_into("<I", self.buf, 0x0C, op)
+        struct.pack_into("<I", self.buf, 0x10, self.pid)
+        struct.pack_into("<I", self.buf, 0x14, inlen)
+        struct.pack_into("<I", self.buf, 0x18, 0)
+        struct.pack_into("<i", self.buf, 0x1C, 0)
+        struct.pack_into("<Q", self.buf, 0x20, addr)
+        struct.pack_into("<i", self.buf, 0x04, self.seq)
+        k32.SetEvent(self.req)
+        if k32.WaitForSingleObject(self.rsp, timeout) != 0:
+            return -1073741824
+        if struct.unpack_from("<i", self.buf, 0x08)[0] != self.seq:
+            return -1073741824
+        return struct.unpack_from("<i", self.buf, 0x1C)[0]
 
     def _raw(self, addr, size):
-        ib = ctypes.create_string_buffer(16)
-        struct.pack_into("<IIQ", ib, 0, self._pid(), size, addr)
-        ob = ctypes.create_string_buffer(size)
-        n, raw = self._call(IOCTL_READ, ib, 16, ob, size)
-        return raw[:n] if n else None
+        if self._call(OP_READ, addr, size) != 0:
+            return None
+        n = struct.unpack_from("<I", self.buf, 0x18)[0]
+        return bytes(self.buf[HDR:HDR + n])
 
     def read(self, addr, n):
         if n <= 0:
             return b""
-        out = bytearray(n)
+        out = bytearray()
         done = 0
         while done < n:
             pos = addr + done
-            want = min(n - done, 0x1000 - (pos & 0xFFF))
-            buf = self._raw(pos, want)
-            if not buf:
+            want = min(n - done, 0x1000 - (pos & 0xFFF), MAX_READ)
+            b = self._raw(pos, want)
+            if not b:
                 raise RTCoreError("read failed at 0x%X" % pos)
-            out[done:done + len(buf)] = buf
-            done += len(buf)
+            out += b
+            done += len(b)
         return bytes(out)
 
     def read_safe(self, addr, n):
@@ -144,7 +156,7 @@ class RRMem:
         done = 0
         while done < n:
             pos = addr + done
-            want = min(n - done, 0x1000 - (pos & 0xFFF))
+            want = min(n - done, 0x1000 - (pos & 0xFFF), MAX_READ)
             try:
                 b = self._raw(pos, want)
             except Exception:
@@ -156,6 +168,30 @@ class RRMem:
             if len(b) < want:
                 break
         return bytes(out)
+
+    def module(self, pid, name):
+        nb = name.encode("utf-16-le")
+        if len(nb) > 112:
+            return 0, 0
+        old, self.pid = self.pid, pid
+        try:
+            ctypes.memmove(self.view + HDR, nb, len(nb))
+            if self._call(OP_MODULE, 0, len(nb)) != 0:
+                return 0, 0
+            return struct.unpack_from("<QQ", self.buf, HDR)
+        finally:
+            self.pid = old
+
+    def _find_pid(self):
+        every = [(p, n) for p, n in enum_pids() if p not in (0, 4)]
+        for pid, _ in every:
+            if self.module(pid, "GameAssembly.dll")[0] and _peb(pid):
+                self.pid = pid
+                return pid
+        raise RTCoreError("ROB RUN is not running")
+
+    def _pid(self):
+        return self.pid or self._find_pid()
 
 
 _DRV = None
@@ -180,7 +216,8 @@ def peb_for_name(image):
     d = get()
     for pid, name in enum_pids():
         if (name or "").lower() == image.lower():
-            p = d.peb(pid)
+            p = _peb(pid)
             if p:
+                d.set_pid(pid)
                 return p
     raise RTCoreError("PEB not resolved for %s" % image)
