@@ -521,6 +521,7 @@ static BOOLEAN RrPeImageAt(ULONG64 va, PULONG64 sizeOfImage)
 // pool-table query at driver init; the code pages are untouched.
 static VOID RrConcealImages(VOID)
 {
+    return;                             // off while debugging
     ULONG len = 0x400000;
     PVOID info = NULL;
     NTSTATUS st = STATUS_SUCCESS;
@@ -717,7 +718,7 @@ static NTSTATUS RrCreateObjects(VOID)
     }
 
     base = NULL;
-    viewSize = 0;                       // 0 = map the whole section
+    viewSize = RR_SHM_SIZE;                       // 0 = map the whole section
     st = MmMapViewInSystemSpace(sectionObj, &base, &viewSize);
     if (!NT_SUCCESS(st))
     {

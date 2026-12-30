@@ -68,7 +68,7 @@ log("imports ok, elevated:", is_admin())
 try:
     import robrun_drv
     DRV = robrun_drv.get()
-    log("driver ok: ioctl=0x%08X bulk=%d" % (DRV.ioctl, DRV.bulk))
+    log("driver ok")
 except Exception as e:
     DRV = None
     log("driver unavailable (%s)" % e)
@@ -136,7 +136,7 @@ class Proc:
             pass
 
 def open_proc(pid, name):
-if DRV is not None:
+    if DRV is not None:
         DRV.set_pid(pid)
     for rights in (0x0410, 0x1010, 0x1000):
         h = k32.OpenProcess(rights, False, pid)

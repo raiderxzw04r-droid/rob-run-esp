@@ -112,7 +112,7 @@ if (-not $kit) {
     $kit = Get-NugetKit
 }
 
-$defs = @('/D_WIN64','/D_AMD64_','/DAMD64','/D_WIN32_WINNT=0x0A00','/DNTDDI_VERSION=0x0A00000C','/DDBG=0','/D_WIN32=1','/D_M_X64=100')
+$defs = @('/D_WIN64','/D_AMD64_','/DAMD64','/D_WIN32_WINNT=0x0A00','/DNTDDI_VERSION=0x0A00000C','/DDBG=0','/D_WIN32=1','/D_M_X64=100','/DRR_DEBUG')
 $incs = @("/I$($kit.Inc)\km","/I$($kit.Inc)\km\crt","/I$($kit.Inc)\shared","/I$($kit.Shared)","/I$($kit.Ucrt)")
 
 Write-Host "[build] compiler: $cl"
